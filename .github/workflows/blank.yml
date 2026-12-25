@@ -1,28 +1,65 @@
 name: MROS APK
+
 on:
   push:
   workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  # APK'lar shu repoga chiqadi, ilova ham yangilanishni shu yerdan qidiradi.
+  # Kod yopiq qolishi uchun alohida OCHIQ repo oching va uni
+  # Settings → Secrets and variables → Actions → Variables bo'limida RELEASES_REPO = user/repo deb yozing.
+  UPDATE_REPO: ${{ vars.RELEASES_REPO || github.repository }}
+  # Ochiq repo bo'lmasa: faqat shu reponi o'qiy oladigan token. U APK ichiga yoziladi, APK'ni boshqalarga bermang.
+  UPDATE_TOKEN: ${{ secrets.UPDATE_TOKEN }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
+
+      - name: Loyihani tayyorlash
+        run: |
+          if [ -f MROS.zip ]; then unzip -q -o MROS.zip; DIR=MROS; else DIR=.; fi
+          if [ ! -f "$DIR/settings.gradle.kts" ]; then echo "Loyiha topilmadi: MROS.zip faylini yuklang"; exit 1; fi
+          V=$(grep -E '^appVersion=' "$DIR/gradle.properties" | head -n 1 | cut -d= -f2 | tr -d '[:space:]')
+          echo "DIR=$DIR" >> "$GITHUB_ENV"
+          echo "APP_VERSION=${V:-27.0}" >> "$GITHUB_ENV"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - uses: gradle/actions/setup-gradle@v4
-      - name: Zipni ochish
-        run: unzip -q MROS.zip
+
+      # Release APK: R8 bilan siqilgan, animatsiyalar debug nusxadagidan ancha ravon
       - name: APK yig'ish
-        working-directory: MROS
+        working-directory: ${{ env.DIR }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace
-      - uses: softprops/action-gh-release@v2
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/MROS.apk"
+          cp YANGILIK.md "$GITHUB_WORKSPACE/out/YANGILIK.md"
+
+      - uses: actions/upload-artifact@v4
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: MROS 1.0.${{ github.run_number }}
-          files: MROS/app/build/outputs/apk/debug/app-debug.apk
+          name: MROS-apk
+          path: out/MROS.apk
+
+      # Faqat asosiy branchdan. Tag'dagi "-b" dan keyingi raqam — ilova solishtiradigan yig'ilish raqami.
+      - name: Releases bo'limiga joylash
+        if: github.ref_name == github.event.repository.default_branch
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: ${{ env.UPDATE_REPO }}
+          token: ${{ secrets.RELEASES_TOKEN || github.token }}
+          tag_name: v${{ env.APP_VERSION }}-b${{ github.run_number }}
+          name: MROS ${{ env.APP_VERSION }}
+          body_path: out/YANGILIK.md
+          files: out/MROS.apk
+          make_latest: true
