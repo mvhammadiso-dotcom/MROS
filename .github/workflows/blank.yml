@@ -8,12 +8,10 @@ permissions:
   contents: write
 
 env:
-  # APK'lar shu repoga chiqadi, ilova ham yangilanishni shu yerdan qidiradi.
-  # Kod yopiq qolishi uchun alohida OCHIQ repo oching va uni
-  # Settings → Secrets and variables → Actions → Variables bo'limida RELEASES_REPO = user/repo deb yozing.
-  UPDATE_REPO: ${{ vars.RELEASES_REPO || github.repository }}
-  # Ochiq repo bo'lmasa: faqat shu reponi o'qiy oladigan token. U APK ichiga yoziladi, APK'ni boshqalarga bermang.
-  UPDATE_TOKEN: ${{ secrets.UPDATE_TOKEN }}
+  # Ilova yangilanishni shu OCHIQ repodan qidiradi. Kod va imzo kaliti shu yopiq repoda qoladi.
+  UPDATE_REPO: ${{ vars.RELEASES_REPO || 'mvhammadiso-dotcom/mros-apk' }}
+  # Ochiq repoga ham o'zi joylashi uchun RELEASES_TOKEN kerak (README'ga qarang). Bo'lmasa, o'sha qadam o'tkazib yuboriladi.
+  HAS_TOKEN: ${{ secrets.RELEASES_TOKEN != '' }}
 
 jobs:
   build:
@@ -52,12 +50,23 @@ jobs:
           path: out/MROS.apk
 
       # Faqat asosiy branchdan. Tag'dagi "-b" dan keyingi raqam — ilova solishtiradigan yig'ilish raqami.
-      - name: Releases bo'limiga joylash
+      - name: Shu reponing Releases bo'limiga joylash
         if: github.ref_name == github.event.repository.default_branch
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.APP_VERSION }}-b${{ github.run_number }}
+          name: MROS ${{ env.APP_VERSION }}
+          body_path: out/YANGILIK.md
+          files: out/MROS.apk
+          make_latest: true
+
+      # Telefonlar yangi versiyani shu yerdan oladi
+      - name: Ochiq repoga joylash
+        if: github.ref_name == github.event.repository.default_branch && env.HAS_TOKEN == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
           repository: ${{ env.UPDATE_REPO }}
-          token: ${{ secrets.RELEASES_TOKEN || github.token }}
+          token: ${{ secrets.RELEASES_TOKEN }}
           tag_name: v${{ env.APP_VERSION }}-b${{ github.run_number }}
           name: MROS ${{ env.APP_VERSION }}
           body_path: out/YANGILIK.md
