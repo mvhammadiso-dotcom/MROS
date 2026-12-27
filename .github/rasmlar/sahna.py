@@ -5,7 +5,12 @@ begin('uz.mros.launcher', 'ilova.apk')
 sh('cmd', 'package', 'set-home-activity', 'uz.mros.launcher/.MainActivity')
 sh('input', 'keyevent', 'HOME')
 time.sleep(8)
-tap('Keyinroq', 'Tayyor', tries=2, wait=3)
+tap('Boshlash', wait=5)
+for _ in range(3):
+    if not tap('Keyinroq', 'Tayyor', 'Davom etish', tries=2, wait=3):
+        break
+sh('input', 'keyevent', 'HOME')
+time.sleep(4)
 shot('01-bosh-ekran')
 swipe(0.5, 0.45, 0.5, 0.75, 200)
 time.sleep(2)
