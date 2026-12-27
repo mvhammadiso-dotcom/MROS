@@ -5,9 +5,9 @@ PKG = begin('uz.mros.launcher', 'ilova.apk')
 sh('cmd', 'package', 'set-home-activity', 'uz.mros.launcher/.MainActivity')
 sh('input', 'keyevent', 'HOME')
 time.sleep(8)
-tap('Boshlash', wait=5)
+tap('Boshlash', wait=8, hold=110)
 for _ in range(4):
-    if not tap('Keyinroq', 'Tayyor', 'Davom etish', 'Boshlash', tries=2, wait=6):
+    if not tap('Keyinroq', 'Tayyor', 'Davom etish', 'Boshlash', tries=2, wait=6, hold=110):
         break
 sh('input', 'keyevent', 'HOME')
 time.sleep(4)
