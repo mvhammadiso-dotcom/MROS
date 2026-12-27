@@ -26,15 +26,31 @@ for _ in range(25):
 sh('input', 'keyevent', 'HOME')
 time.sleep(4)
 shot('01-bosh-ekran')
-swipe(0.5, 0.45, 0.5, 0.75, 200)
-time.sleep(2)
-shot('02-qidiruv')
+bosh = small()
+
+
+def ochildi(name):
+    # oyna rostdan ochilgan bo'lsagina saqlanadi (jonli fon ozgina o'zgarib turadi)
+    d = sum(abs(x - y) for x, y in zip(bosh, small())) / len(bosh)
+    print(name, 'farq', round(d, 1))
+    if d > 16:
+        shot(name)
+        return True
+    if os.path.exists(f'{OUT}/{name}.png'):
+        os.remove(f'{OUT}/{name}.png')
+    return False
+
+
+at(.5, .828, 6)
+ochildi('02-qidiruv')
 back()
 sh('input', 'keyevent', 'HOME')
-time.sleep(2)
-swipe(0.9, 0.01, 0.9, 0.45, 250)
-time.sleep(2)
-shot('03-boshqaruv-markazi')
+time.sleep(3)
+for y, ms in ((.03, 500), (.012, 700), (.06, 400)):
+    swipe(.88, y, .88, .6, ms)
+    time.sleep(4)
+    if ochildi('03-boshqaruv-markazi'):
+        break
 sh('input', 'keyevent', 'HOME')
 time.sleep(2)
 start('uz.mros.launcher/.SettingsActivity', wait=5)
