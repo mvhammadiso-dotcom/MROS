@@ -26,14 +26,22 @@ for _ in range(25):
 sh('input', 'keyevent', 'HOME')
 time.sleep(4)
 shot('01-bosh-ekran')
-bosh = small()
+
+
+def ikonkalar():
+    # jonli fon o'zgarib turadi, ikonkalar esa joyida: faqat ular solishtiriladi (soat ikonkasisiz)
+    s = small()
+    return [s[int((y - .06) / .91 * 110) * 54 + int(x * 54)] for y in (.355, .49) for x in (.145, .38, .855)]
+
+
+bosh = ikonkalar()
 
 
 def ochildi(name):
     # oyna rostdan ochilgan bo'lsagina saqlanadi (jonli fon ozgina o'zgarib turadi)
-    d = sum(abs(x - y) for x, y in zip(bosh, small())) / len(bosh)
+    d = sum(abs(x - y) for x, y in zip(bosh, ikonkalar())) / len(bosh)
     print(name, 'farq', round(d, 1))
-    if d > 16:
+    if d > 20:
         shot(name)
         return True
     if os.path.exists(f'{OUT}/{name}.png'):
