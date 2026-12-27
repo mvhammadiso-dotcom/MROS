@@ -2,6 +2,7 @@ name: MROS APK
 
 on:
   push:
+    paths-ignore: ['xatolar.txt', 'screenshots/**', '.github/rasmlar/**', '.github/workflows/rasmlar.yml', '.github/workflows/kamchilik.yml']
   workflow_dispatch:
 
 permissions:
@@ -23,9 +24,19 @@ jobs:
         run: |
           if [ -f MROS.zip ]; then unzip -q -o MROS.zip; DIR=MROS; else DIR=.; fi
           if [ ! -f "$DIR/settings.gradle.kts" ]; then echo "Loyiha topilmadi: MROS.zip faylini yuklang"; exit 1; fi
-          V=$(grep -E '^appVersion=' "$DIR/gradle.properties" | head -n 1 | cut -d= -f2 | tr -d '[:space:]')
           echo "DIR=$DIR" >> "$GITHUB_ENV"
-          echo "APP_VERSION=${V:-27.0}" >> "$GITHUB_ENV"
+
+      # Versiya: har chiqarilishda oxirgi raqam o'zi oshadi (27.1.0, keyingisi 27.1.1, ...).
+      # Kattaroq yangilanishda START ni o'zgartiring va BASE ga navbatdagi yig'ilish raqamini yozing.
+      - name: Versiya
+        env:
+          START: 27.1.0
+          BASE: 11
+        run: |
+          N=$(( ${{ github.run_number }} - BASE )); [ "$N" -lt 0 ] && N=0
+          V="${START%.*}.$(( ${START##*.} + N ))"
+          echo "APP_VERSION=$V" >> "$GITHUB_ENV"
+          echo "Versiya: $V (yig'ilish ${{ github.run_number }})"
 
       - uses: actions/setup-java@v4
         with:
@@ -39,7 +50,7 @@ jobs:
         working-directory: ${{ env.DIR }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+          ./gradlew :app:assembleRelease -PappVersion="$APP_VERSION" --no-daemon --stacktrace
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/MROS.apk"
           cp YANGILIK.md "$GITHUB_WORKSPACE/out/YANGILIK.md"
